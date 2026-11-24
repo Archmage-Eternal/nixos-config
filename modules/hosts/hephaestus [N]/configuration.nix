@@ -14,6 +14,7 @@
         boot
         firmware
         openssh
+        immich
         gaming-server
         smith
       ])
