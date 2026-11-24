@@ -18,6 +18,7 @@
       mangowm
       polkit-agent
       gaming-desktop
+      obsidian
       caelestia
       discord
       theming

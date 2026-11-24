@@ -58,5 +58,7 @@
     # rofi isn't installed; its target triggers a deprecation warning
     # (programs.rofi.font renamed) when autoEnable is on.
     stylix.targets.rofi.enable = false;
+    # The obsidian target must be told which vaults to style.
+    stylix.targets.obsidian.vaultNames = ["zettelkasten"];
   };
 }
