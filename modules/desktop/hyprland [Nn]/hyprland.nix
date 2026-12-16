@@ -15,5 +15,7 @@
     portalPackage = null;
     # Lua is the preferred config language (hyprlang is deprecated since 0.55).
     configType = "lua";
+    # Lua mode: plain options live under `config` (hl.config({...})).
+    settings.config.general.layout = "scrolling";
   };
 }

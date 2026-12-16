@@ -83,9 +83,7 @@
         ++ lib.optional (isMouse a) {mouse = true;};
     };
   in {
-    wayland.windowManager.hyprland.settings = {
-      bind = lib.mapAttrsToList toBind config.keybinds.actions;
-      config.general.layout = "scrolling";
-    };
+    wayland.windowManager.hyprland.settings.bind =
+      lib.mapAttrsToList toBind config.keybinds.actions;
   };
 }
