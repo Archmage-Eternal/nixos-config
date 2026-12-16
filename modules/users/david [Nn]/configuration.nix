@@ -7,6 +7,10 @@
       isNormalUser = true;
       description = "david";
       extraGroups = ["networkmanager" "wheel"];
+      # Keys allowed to SSH in (sshd is key-only, see the `openssh` aspect).
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBAHvpvz7BIYY2pHtX0wfdqe60Q40QKHel8E+qA8v7RE davidlobo.dev@gmail.com"
+      ];
     };
 
     nix.settings.allowed-users = ["david"];

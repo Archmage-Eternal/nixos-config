@@ -16,6 +16,7 @@
         secureboot
         firmware
         network
+        openssh
         netbird
         bluetooth
         audio
