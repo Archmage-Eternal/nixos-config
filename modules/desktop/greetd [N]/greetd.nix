@@ -9,7 +9,15 @@
   }: let
     # Exactly this system's session files. Without --sessions tuigreet scans
     # its default data dirs, which listed every Hyprland entry twice.
-    sessions = "${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
+    # Plain `hyprland.desktop` is hidden: uwsm owns the session (it starts
+    # graphical-session.target, which caelestia/polkit need). Hidden here only;
+    # the uwsm entry still finds hyprland.desktop by ID via XDG_DATA_DIRS.
+    sessions = pkgs.runCommand "tuigreet-sessions" {} ''
+      mkdir $out
+      for f in ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/*; do
+        [ "$(basename "$f")" = hyprland.desktop ] || ln -s "$f" $out/
+      done
+    '';
   in {
     services.greetd = {
       enable = true;
