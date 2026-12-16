@@ -1,6 +1,8 @@
 # hyprland input + binary cache (added once; only used when hyprland is).
 {
-  flake-file.inputs.hyprland.url = "github:hyprwm/Hyprland";
+  # Pinned to a release tag: hyprland.cachix.org has the tagged builds but not
+  # every main-branch commit, so tracking main compiles Hyprland locally.
+  flake-file.inputs.hyprland.url = "github:hyprwm/Hyprland/v0.57.2";
 
   flake.modules.nixos.hyprland.nix.settings = {
     substituters = ["https://hyprland.cachix.org"];
