@@ -13,6 +13,8 @@
       starship
       nushell
       bash
+      eza
+      git
       browser
       hyprland
       mangowm
