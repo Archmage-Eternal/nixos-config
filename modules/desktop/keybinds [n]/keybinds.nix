@@ -33,6 +33,15 @@
                 "moveToWorkspaceGoto"
                 "toggleFullscreen"
                 "toggleFloating"
+                "toggleMaximize"
+                "closeWindow"
+                # scrolling layout: cycle the configured column widths, and
+                # pull a window into / push it out of the column at `dir` (l/r)
+                "cycleColumnWidth"
+                "consumeOrExpel"
+                # mouse binds: combo key is a mouse button, e.g. "SUPER, mouse:272"
+                "dragWindow"
+                "resizeWindow"
               ]);
               default = null;
             };

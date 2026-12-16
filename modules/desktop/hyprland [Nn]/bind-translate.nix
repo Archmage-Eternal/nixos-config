@@ -53,16 +53,39 @@
       then ''hl.dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" })''
       else if a.action == "toggleFloating"
       then ''hl.dsp.window.float({ action = "toggle" })''
+      else if a.action == "toggleMaximize"
+      then ''hl.dsp.window.fullscreen({ action = "toggle", mode = "maximized" })''
+      else if a.action == "closeWindow"
+      then "hl.dsp.window.close()"
+      else if a.action == "cycleColumnWidth"
+      then ''hl.dsp.layout("colresize +conf")''
+      else if a.action == "consumeOrExpel"
+      then ''hl.dsp.layout("consume_or_expel ${{
+            l = "prev";
+            r = "next";
+          }.${
+            a.dir
+          }}")''
+      else if a.action == "dragWindow"
+      then "hl.dsp.window.drag()"
+      else if a.action == "resizeWindow"
+      then "hl.dsp.window.resize()"
       else throw "keybinds.actions.\"${combo}\": no translation for this action";
 
+    isMouse = a: lib.elem a.action ["dragWindow" "resizeWindow"];
+
     toBind = combo: a: {
-      _args = [
-        (toKeys combo)
-        (mkLuaInline (dispatcher combo a))
-      ];
+      _args =
+        [
+          (toKeys combo)
+          (mkLuaInline (dispatcher combo a))
+        ]
+        ++ lib.optional (isMouse a) {mouse = true;};
     };
   in {
-    wayland.windowManager.hyprland.settings.bind =
-      lib.mapAttrsToList toBind config.keybinds.actions;
+    wayland.windowManager.hyprland.settings = {
+      bind = lib.mapAttrsToList toBind config.keybinds.actions;
+      config.general.layout = "scrolling";
+    };
   };
 }

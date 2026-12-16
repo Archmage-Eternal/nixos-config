@@ -24,7 +24,11 @@
       parts = lib.splitString "," combo;
       mods = lib.filter (s: s != "") (lib.splitString " " (lib.head parts));
       key = lib.strings.trim (lib.concatStringsSep "," (lib.tail parts));
-    in "${lib.concatStringsSep "+" mods},${key}";
+    in "${
+      if mods == []
+      then "NONE"
+      else lib.concatStringsSep "+" mods
+    },${key}";
 
     # action def -> mango "dispatcher,arg" suffix
     suffix = combo: a:
@@ -62,11 +66,40 @@
       then "togglefullscreen,"
       else if a.action == "toggleFloating"
       then "togglefloating,"
+      else if a.action == "toggleMaximize"
+      then "togglemaximizescreen,"
+      else if a.action == "closeWindow"
+      then "killclient,"
+      else if a.action == "cycleColumnWidth"
+      then "switch_proportion_preset,next"
+      else if a.action == "dragWindow"
+      then "moveresize,curmove"
+      else if a.action == "resizeWindow"
+      then "moveresize,curresize"
       else throw "keybinds.actions.\"${combo}\": no mango translation for this action";
+
+    # Mouse verbs go to `mousebind`; registry buttons use Hyprland's
+    # mouse:<code> names, mango wants btn_* names.
+    button = {
+      "mouse:272" = "btn_left";
+      "mouse:273" = "btn_right";
+    };
+    isMouse = a: lib.elem a.action ["dragWindow" "resizeWindow"];
+    toMouseBind = combo: a: let
+      parts = lib.splitString "," combo;
+      mods = lib.filter (s: s != "") (lib.splitString " " (lib.head parts));
+      key = lib.strings.trim (lib.concatStringsSep "," (lib.tail parts));
+    in "${lib.concatStringsSep "+" mods},${button.${key}},${suffix combo a}";
+
+    # Verbs with no mango equivalent (mango's scroller has no consume/expel).
+    unsupported = ["consumeOrExpel"];
+    actions = lib.filterAttrs (_: a: !(lib.elem a.action unsupported)) config.keybinds.actions;
 
     toBind = combo: a: "${toKeys combo},${suffix combo a}";
   in {
-    wayland.windowManager.mango.settings.bind =
-      lib.mapAttrsToList toBind config.keybinds.actions;
+    wayland.windowManager.mango.settings = {
+      bind = lib.mapAttrsToList toBind (lib.filterAttrs (_: a: !isMouse a) actions);
+      mousebind = lib.mapAttrsToList toMouseBind (lib.filterAttrs (_: a: isMouse a) actions);
+    };
   };
 }

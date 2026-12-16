@@ -65,6 +65,15 @@ Set exactly one of `app`, `run`, or `action` per entry.
   - `moveToWorkspaceGoto` + `index = N`
   - `toggleFullscreen`
   - `toggleFloating`
+  - `toggleMaximize`
+  - `closeWindow`
+  - `cycleColumnWidth` (scrolling layout: next configured column width)
+  - `consumeOrExpel` + `dir = "l"|"r"` (scrolling layout; Hyprland only,
+    skipped by the mango builder, which has no equivalent)
+  - `dragWindow`, `resizeWindow` (mouse binds: key is `mouse:272` left /
+    `mouse:273` right, e.g. `"SUPER, mouse:272"`)
+
+A combo with no modifier starts with a comma: `", XF86AudioMute"`.
 
 ## Collisions are caught for you
 
