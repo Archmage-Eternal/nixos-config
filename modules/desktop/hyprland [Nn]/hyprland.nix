@@ -15,6 +15,12 @@
     portalPackage = null;
     # Lua is the preferred config language (hyprlang is deprecated since 0.55).
     configType = "lua";
+    # uwsm owns the systemd session (withUWSM on the NixOS side). HM's
+    # startup hook stops/starts hyprland-session.target, which is bound to
+    # graphical-session.target; under uwsm that made Hyprland exit ~4s after
+    # start. Session services (caelestia, polkit agent) ride uwsm's
+    # graphical-session.target instead.
+    systemd.enable = false;
     # Lua mode: plain options live under `config` (hl.config({...})).
     settings.config.general.layout = "scrolling";
   };
