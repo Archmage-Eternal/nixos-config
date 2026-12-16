@@ -10,6 +10,6 @@
       extraArgs = "--keep-since 7d --keep 5";
     };
     # Where the config lives on the host; nh reads it from NH_FLAKE.
-    flake = "/home/david/nixos-config";
+    flake = "/home/david/Projects/nixos-config";
   };
 }
