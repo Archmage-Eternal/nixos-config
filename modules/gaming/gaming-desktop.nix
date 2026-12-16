@@ -5,7 +5,9 @@
 {inputs, ...}: {
   flake.modules.nixos.gaming-desktop.imports = with inputs.self.modules.nixos; [
     steam
-    # millennium  # TODO: needs npm fetch through a TLS-proxied network; test at home (see TODO 15)
+    # millennium: its build fetches npm deps with bun, which fails behind a
+    # TLS-intercepting proxy (TODO 15). Build it on a normal network.
+    millennium
     gamemode
     gamescope
   ];
