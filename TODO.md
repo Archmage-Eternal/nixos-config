@@ -145,7 +145,7 @@
     - sops for this host: add its age key (ssh-to-age of the host key) to
       .sops.yaml once installed; then move secrets off the laptop-only key.
 20. Internet access for hephaestus (design later). Opening ports on the router
-    exposes the machine; prefer a tunnel/mesh (Tailscale, WireGuard, or a
+    exposes the machine; prefer a tunnel/mesh (NetBird, WireGuard, or a
     Cloudflare Tunnel) for private services such as Immich, and expose only
     what must be public. For sshd on the open internet: key-only is already
     set; consider fail2ban, a non-default port, and dynamic DNS. Immich and
@@ -216,3 +216,31 @@
     the `shell` aspect; it needs the sops secret path). Port after the age key
     and secrets file exist. The legacy ssh.nix is the last file left in the
     legacy programs/shell dir.
+25. Replace `networking.firewall.trustedInterfaces = ["wt0"]` on hephaestus
+    (temporary, dev access only). Once Immich and game servers run, every
+    NetBird peer would reach everything, including SSH and the photos.
+    Goal: game players reach only the game, never Immich or the dev side.
+    - Per-service firewall rules on wt0 (`networking.firewall.interfaces.wt0.
+      allowedTCPPorts/UDPPorts`) instead of trusting the interface; SSH only
+      for admin peers.
+    - NetBird access control (dashboard, no Nix needed): groups + policies.
+      A fresh account has a default "All to All" policy: delete it, then make
+      policies like admins -> everything, players -> hephaestus game ports only.
+      Players join via a setup key that auto-assigns them to the `players`
+      group (setup keys have `auto_groups`). Check the policy model against
+      the pinned 0.80.0 when doing this.
+    - Alternative for players: no NetBird at all, forward only the game port
+      on the router. Smaller trust surface, but exposes that port publicly.
+    - Firewall is the backstop, policy the control: do both, test from a
+      players-only peer that Immich/SSH ports are unreachable.
+26. Close SSH to the WAN once NetBird works (hephaestus). Today sshd opens
+    port 22 on every interface (`openssh` aspect, module default). It is only
+    reachable from the internet if the router forwards 22: don't forward it.
+    Then: `services.openssh.openFirewall = false` and allow 22 only on
+    `wt0` (`networking.firewall.interfaces.wt0.allowedTCPPorts`),
+    plus the LAN if wanted. Do this together with item 25 (that item removes
+    the blanket trust, this one makes SSH an explicit exception). Keep the
+    console/LAN path available until a NetBird login is confirmed, or you lock
+    yourself out.
+    Also here: a DuckDNS updater for hephaestus (systemd timer + sops token)
+    so the NetBird server name follows the home IP; docs/bootstrap.md step 3.
