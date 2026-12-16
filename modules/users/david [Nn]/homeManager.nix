@@ -15,6 +15,7 @@
       bash
       eza
       git
+      nvim
       browser
       hyprland
       mangowm
