@@ -22,6 +22,7 @@
       polkit-agent
       gaming-desktop
       obsidian
+      calibre
       caelestia
       discord
       theming
