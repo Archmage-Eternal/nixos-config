@@ -63,7 +63,6 @@
       kernelPackages = pkgs.linuxPackages_zen;
       kernel.sysctl."vm.max_map_count" = 2147483642; # gaming
       supportedFilesystems = ["ntfs"];
-      initrd.verbose = false;
       # Keep kernel/initrd text off the tuigreet TTY. Still in `journalctl -b`.
       # Level 0 still prints emergency messages, so a panic stays visible.
       consoleLogLevel = 0;
