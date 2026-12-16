@@ -1,5 +1,6 @@
 # Secrets (sops-nix)
 
+Fresh deployment order: `docs/bootstrap.md`.
 Secrets live encrypted in `secrets/secrets.yaml` (committed). sops-nix
 decrypts them at login with your age key into `$XDG_RUNTIME_DIR/secrets.d`
 (RAM, gone on logout). Module: `modules/nix/tools/sops [n]/sops.nix`.
@@ -83,7 +84,20 @@ systemd.user.services.foo.Unit.After = ["sops-nix.service"];
 
 ## Notes
 
-- Secrets are decrypted at login, not at `nixos-rebuild`.
-- System-level secrets (NixOS module, `/run/secrets`) are not wired yet. When
-  needed, import `inputs.sops-nix.nixosModules.sops` in a `nixos.sops` aspect
-  and add the host SSH key (`ssh-to-age`) as a recipient in `.sops.yaml`.
+- HM secrets are decrypted at login; NixOS secrets at activation.
+- System secrets use the `nixos.sops` aspect (imported by the feature that
+  needs it, e.g. `netbird`). Decrypted at activation into `/run/secrets`.
+## System secrets (NixOS)
+Each host has its own age key, generated on first activation at
+`/var/lib/sops-nix/key.txt` (root only; back it up or re-encrypt on loss).
+Bootstrap per host:
+1. Activate once (any rebuild with the `sops` aspect), then read the public key:
+   `sudo nix shell nixpkgs#age -c age-keygen -y /var/lib/sops-nix/key.txt`
+   On a host with sshd you can use its host key instead:
+   `ssh-keyscan <host> | nix shell nixpkgs#ssh-to-age -c ssh-to-age`.
+2. Add it to `.sops.yaml` (`&hephaestus age1...`, list it in the key group),
+   then `sops updatekeys secrets/secrets.yaml`.
+3. Declare the secret in the feature (`sops.secrets."a/b" = {};`, optional
+   `owner`/`group`/`mode`) and use `config.sops.secrets."a/b".path`.
+Any recipient decrypts the whole file, so every host can read every secret.
+Split into per-host files (`sopsFile`) if that matters.
