@@ -19,18 +19,16 @@
           "default.clock.min-quantum" = 256;
           "default.clock.max-quantum" = 256;
         };
-        extraConfig.pipewire-pulse."92-low-latency"."context.modules" = [
-          {
-            name = "libpipewire-module-protocol-pulse";
-            args = {
-              "pulse.min.req" = "256/48000";
-              "pulse.default.req" = "256/48000";
-              "pulse.max.req" = "256/48000";
-              "pulse.min.quantum" = "256/48000";
-              "pulse.max.quantum" = "256/48000";
-            };
-          }
-        ];
+        # Tune the pulse server via pulse.properties (keys from PipeWire
+        # 1.6's pipewire-pulse.conf). Do NOT list
+        # libpipewire-module-protocol-pulse in context.modules: the stock
+        # config already loads it, so listing it again starts a second pulse
+        # server on the same socket.
+        extraConfig.pipewire-pulse."92-low-latency"."pulse.properties" = {
+          "pulse.min.req" = "256/48000";
+          "pulse.default.req" = "256/48000";
+          "pulse.min.quantum" = "256/48000";
+        };
       };
     };
   };
