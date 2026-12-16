@@ -42,7 +42,7 @@
         nixpkgs.follows = "nixpkgs";
       };
     };
-    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
+    millennium.url = "github:SteamClientHomebrew/Millennium/04749bdbf26a9fe64fd46973893601d47a5e8fa3?dir=packages/nix";
     nixcord = {
       url = "github:4evy/nixcord";
       inputs = {
