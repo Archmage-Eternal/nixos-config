@@ -14,6 +14,8 @@
         boot
         firmware
         openssh
+        netbird
+        netbird-server
         immich
         gaming-server
         smith
@@ -24,6 +26,13 @@
       ];
 
     networking.hostName = "hephaestus";
+    # TODO: replace with the real public DNS name (docs/bootstrap.md step 3).
+    netbird-server.domain = "netbird.example.com";
+    netbird.managementUrl = "https://netbird.example.com"; # same domain
+    # TEMPORARY (TODO 25): trusts every NetBird peer, fine for dev-only access.
+    # NetBird peers reach every local service (Immich, game servers, ...)
+    # without per-port rules; only enrolled NetBird peers can use wt0.
+    networking.firewall.trustedInterfaces = ["wt0"];
     # Wired DHCP (dhcpcd). Give the machine a fixed lease on the router so its
     # address, and any port forward to it, stays put.
     networking.useDHCP = true;

@@ -16,6 +16,7 @@
         secureboot
         firmware
         network
+        netbird
         bluetooth
         audio
         upower
@@ -36,6 +37,7 @@
       ];
 
     networking.hostName = "daedalus";
+    netbird.managementUrl = "https://netbird.example.com"; # TODO: real domain
     # AMD CPU: load microcode updates (needs the firmware aspect).
     hardware.cpu.amd.updateMicrocode = true;
     system.stateVersion = "26.11";
