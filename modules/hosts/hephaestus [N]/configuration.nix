@@ -13,6 +13,7 @@
         timezone
         boot
         firmware
+        network
         openssh
         netbird
         netbird-server
@@ -33,9 +34,11 @@
     # NetBird peers reach every local service (Immich, game servers, ...)
     # without per-port rules; only enrolled NetBird peers can use wt0.
     networking.firewall.trustedInterfaces = ["wt0"];
-    # Wired DHCP (dhcpcd). Give the machine a fixed lease on the router so its
-    # address, and any port forward to it, stays put.
-    networking.useDHCP = true;
+    # Network: NetworkManager (`network` aspect) for now, on Wi-Fi: no cable
+    # where the machine sits yet. Connect once at the console with
+    # `sudo nmtui`; the profile is saved on the machine, not in git. Wired
+    # DHCP also just works once a cable is plugged in. Give it a fixed lease
+    # on the router so its address, and any port forward to it, stays put.
     # Intel CPU: load microcode updates (needs the firmware aspect). NPU open.
     hardware.cpu.intel.updateMicrocode = true;
     # Must match the release this machine is first installed with.
