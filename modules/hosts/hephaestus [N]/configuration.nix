@@ -1,7 +1,7 @@
 # Host `hephaestus` (NixOS): headless home server (planned: Immich, game
-# servers). Minimal scaffold until the machine has an OS and known hardware.
+# servers). Installed with nixos-anywhere (docs/bootstrap.md).
 #
-# Disk layout is a placeholder in _disk-config.nix (disko).
+# Disk layout lives in _disk-config.nix (disko).
 {inputs, ...}: {
   flake.modules.nixos.hephaestus = {
     imports =
