@@ -1,17 +1,15 @@
 # User `smith` (NixOS): the administrator account for headless servers. No
 # home-manager bundle (a lean one is TODO item 4). Login is by SSH key only (see
-# the `openssh` aspect). sudo uses the starting password below until changed.
+# the `openssh` aspect). sudo uses the password set on the machine.
 {
-  flake.modules.nixos.smith = {lib, ...}: {
+  flake.modules.nixos.smith = {
     users.users.smith = {
       isNormalUser = true;
       description = "smith";
       extraGroups = ["wheel"];
-      # Starting password (for sudo/console), applied only when the user is
-      # first created. Hash made on daedalus with `mkpasswd -m yescrypt` and
-      # committed as a file so it is never retyped. Change it with `passwd`
-      # after the first login; this hash then no longer matters.
-      initialHashedPassword = lib.removeSuffix "\n" (builtins.readFile ./initial-password.hash);
+      # No password in the config: it was set once with `passwd` on the
+      # machine. For a reinstall, move it to sops (hashedPasswordFile with
+      # neededForUsers) and pre-seed the host age key via nixos-anywhere.
       # Admin key: daedalus ~/.ssh/hephaestus (fingerprint
       # SHA256:+qRhUAmzoT1IzLbwz+kLeOgVE6+Z2TQBcycmeu/e3LU).
       openssh.authorizedKeys.keys = [
