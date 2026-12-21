@@ -1,9 +1,12 @@
-# Palworld dedicated server (NixOS). No nixpkgs module exists, so this is a
-# hand-written unit: SteamCMD installs/updates the server (app 2394010) into
-# the state dir at every start, steam-run provides the FHS the binary expects.
-# Reachable on NetBird (wt0) only; players need NetBird, since home is behind
-# CGNAT. Needs `allow-unfree`. Data: /var/lib/palworld (saves, config and mods
-# under server/Pal, edited by hand; restart the service to apply).
+# Palworld dedicated server (NixOS). Runs the WINDOWS build under Wine (in a
+# virtual X display), because mods (UE4SS) only support the Windows server.
+# SteamCMD installs/updates it (app 2394010) into /var/lib/palworld/windows at
+# every start. Reachable on NetBird (wt0) only; players need NetBird, since
+# home is behind CGNAT. Needs `allow-unfree`.
+#
+# Settings, saves and mods are edited by hand under windows/Pal (config:
+# Pal/Saved/Config/WindowsServer/PalWorldSettings.ini; UE4SS goes in
+# Pal/Binaries/Win64); restart the service to apply.
 {inputs, ...}: let
   port = 8211;
 in {
@@ -14,7 +17,12 @@ in {
   }: let
     dir = "/var/lib/palworld";
     steamcmd = lib.getExe pkgs.steamcmd;
-    steam-run = lib.getExe pkgs.steam-run;
+    wine = pkgs.wineWow64Packages.stable;
+    start = pkgs.writeShellScript "palworld-start" ''
+      cd ${dir}/windows
+      exec ${lib.getExe pkgs.xvfb-run} -a ${wine}/bin/wine PalServer.exe \
+        -port=${toString port} -publiclobby=false
+    '';
   in {
     imports = [inputs.self.modules.nixos.steamcmd];
 
@@ -30,27 +38,26 @@ in {
       after = ["network-online.target"];
       wants = ["network-online.target"];
       wantedBy = ["multi-user.target"];
-      environment.HOME = dir;
+      environment = {
+        HOME = dir;
+        WINEPREFIX = "${dir}/wine";
+        WINEDEBUG = "-all";
+        # No Mono/Gecko prompts; prefer a native dwmapi.dll, which is how
+        # UE4SS hooks into the server.
+        WINEDLLOVERRIDES = "mscoree,mshtml=;dwmapi=n,b";
+      };
       serviceConfig = {
         User = "palworld";
         Group = "palworld";
         StateDirectory = "palworld";
         WorkingDirectory = dir;
-        # Update, then link steamclient.so (the server looks for it in
-        # ~/.steam/sdk64).
-        ExecStartPre = [
-          "${steamcmd} +force_install_dir ${dir}/server +login anonymous +app_update 2394010 validate +quit"
-          (pkgs.writeShellScript "palworld-prepare" ''
-            mkdir -p ${dir}/.steam/sdk64
-            ln -sf ${dir}/server/linux64/steamclient.so ${dir}/.steam/sdk64/steamclient.so
-          '')
-        ];
-        ExecStart = "${steam-run} ${dir}/server/PalServer.sh -port=${toString port} -publiclobby=false";
+        ExecStartPre = "${steamcmd} +@sSteamCmdForcePlatformType windows +force_install_dir ${dir}/windows +login anonymous +app_update 2394010 validate +quit";
+        ExecStart = start;
         Restart = "on-failure";
         RestartSec = 30;
-        # First start downloads ~10 GB.
+        # First start downloads ~10 GB and creates the Wine prefix.
         TimeoutStartSec = "30min";
-        KillSignal = "SIGINT";
+        TimeoutStopSec = "2min";
         NoNewPrivileges = true;
         ProtectSystem = "full";
         ProtectHome = true;
