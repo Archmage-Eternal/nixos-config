@@ -1,0 +1,21 @@
+# sops recipients. All values are PUBLIC age keys.
+#  - admin: david's key on daedalus (~/.config/sops/age/keys.txt, backed up
+#    offline). Reads every file.
+#  - daedalus / hephaestus: the machine's SSH host key (ed25519) converted with
+#    `ssh-to-age`; each machine can read only its own files.
+# Adding a machine: put its key here, then `sops updatekeys secrets/<file>.yaml`.
+keys:
+  - &admin age1jra39ahpjgrxu62vpvzefrrx88sddjystc5xyydqyk8yrutdsafse8uq6j
+  - &daedalus age1myxmss6m7zl585973knqzuapwearhrsv5qs20pd8z9qyywlf7q2qz58ppq
+  - &hephaestus age1a5xl72xqs89vyv8zgnvlyx3zl333exrgumukcsvwdqnn2y88xsms5vcq2x
+creation_rules:
+  - path_regex: secrets/david\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *daedalus
+  - path_regex: secrets/smith\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *hephaestus
