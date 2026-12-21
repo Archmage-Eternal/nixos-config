@@ -2,8 +2,8 @@
 # hand-written unit: SteamCMD installs/updates the server (app 2394010) into
 # the state dir at every start, steam-run provides the FHS the binary expects.
 # Reachable on NetBird (wt0) only; players need NetBird, since home is behind
-# CGNAT. Needs `allow-unfree`. Data: /var/lib/palworld (saves under
-# server/Pal/Saved).
+# CGNAT. Needs `allow-unfree`. Data: /var/lib/palworld (saves, config and mods
+# under server/Pal, edited by hand; restart the service to apply).
 {inputs, ...}: let
   port = 8211;
 in {
@@ -13,10 +13,6 @@ in {
     ...
   }: let
     dir = "/var/lib/palworld";
-    settings = pkgs.writeText "PalWorldSettings.ini" ''
-      [/Script/Pal.PalGameWorldSettings]
-      OptionSettings=(ServerName="hephaestus",ServerDescription="",ServerPlayerMaxNum=8,PublicPort=${toString port},RCONEnabled=False,RESTAPIEnabled=False,bShowPlayerList=True)
-    '';
     steamcmd = lib.getExe pkgs.steamcmd;
     steam-run = lib.getExe pkgs.steam-run;
   in {
@@ -40,14 +36,13 @@ in {
         Group = "palworld";
         StateDirectory = "palworld";
         WorkingDirectory = dir;
-        # Update, link steamclient.so (the server looks for it in
-        # ~/.steam/sdk64), then write the settings file.
+        # Update, then link steamclient.so (the server looks for it in
+        # ~/.steam/sdk64).
         ExecStartPre = [
           "${steamcmd} +force_install_dir ${dir}/server +login anonymous +app_update 2394010 validate +quit"
           (pkgs.writeShellScript "palworld-prepare" ''
-            mkdir -p ${dir}/.steam/sdk64 ${dir}/server/Pal/Saved/Config/LinuxServer
+            mkdir -p ${dir}/.steam/sdk64
             ln -sf ${dir}/server/linux64/steamclient.so ${dir}/.steam/sdk64/steamclient.so
-            install -m 644 ${settings} ${dir}/server/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
           '')
         ];
         ExecStart = "${steam-run} ${dir}/server/PalServer.sh -port=${toString port} -publiclobby=false";
