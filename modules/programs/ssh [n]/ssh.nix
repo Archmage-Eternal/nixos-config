@@ -1,7 +1,7 @@
 # SSH client (home-manager): GitHub access over port 443 (works through
 # firewalls that block 22), a short-lived agent, and connection sharing.
-# Key files are placed by hand for now; the sops-backed versions replace the
-# IdentityFile paths later (TODO 24).
+# Private keys come from sops (secrets/david.yaml, declared in the david user
+# aspect, NixOS side) and appear under /run/secrets/ssh/ after boot.
 {
   flake.modules.homeManager.ssh = {config, ...}: {
     programs.ssh = {
@@ -18,7 +18,13 @@
           Hostname = "ssh.github.com";
           Port = 443;
           User = "git";
-          IdentityFile = "${config.home.homeDirectory}/.ssh/github";
+          IdentityFile = "/run/secrets/ssh/github";
+          IdentitiesOnly = true;
+        };
+        "hephaestus" = {
+          Hostname = "hephaestus.netbird.cloud";
+          User = "smith";
+          IdentityFile = "/run/secrets/ssh/hephaestus";
           IdentitiesOnly = true;
         };
       };
