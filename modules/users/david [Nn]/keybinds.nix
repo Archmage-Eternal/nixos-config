@@ -99,6 +99,14 @@
       ", XF86AudioPrev" = {run = "${playerctl} previous";};
       ", XF86AudioPlay" = {run = "${playerctl} play-pause";};
       ", XF86AudioNext" = {run = "${playerctl} next";};
+
+      # Screenshots and recording (`capture` aspect)
+      ", Print" = {run = "screenshot copy-area";};
+      "SHIFT, Print" = {run = "screenshot save-area";};
+      "CTRL, Print" = {run = "screenshot save-screen";};
+      "SUPER, Print" = {run = "record toggle-area";};
+      "SUPER SHIFT, Print" = {run = "record toggle-screen";};
+      "SUPER CTRL, Print" = {run = "record stop";};
     };
   };
 }

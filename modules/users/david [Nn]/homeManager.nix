@@ -15,6 +15,7 @@
       bash
       eza
       cli-tools
+      capture
       git
       ssh
       nvim
