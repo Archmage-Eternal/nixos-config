@@ -22,6 +22,17 @@
     # graphical-session.target instead.
     systemd.enable = false;
     # Lua mode: plain options live under `config` (hl.config({...})).
-    settings.config.general.layout = "scrolling";
+    settings.config = {
+      general = {
+        layout = "scrolling";
+        gaps_in = 2;
+        gaps_out = 4;
+        resize_on_border = true;
+      };
+      decoration = {
+        rounding = 20;
+        rounding_power = 3;
+      };
+    };
   };
 }
