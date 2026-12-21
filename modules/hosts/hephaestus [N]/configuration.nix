@@ -30,10 +30,12 @@
       ];
 
     networking.hostName = "hephaestus";
-    # TEMPORARY (TODO 25): trusts every NetBird peer, fine for dev-only access.
-    # NetBird peers reach every local service (Immich, game servers, ...)
-    # without per-port rules; only enrolled NetBird peers can use wt0.
-    networking.firewall.trustedInterfaces = ["wt0"];
+    # Firewall: SSH only over NetBird (wt0), nothing open on Wi-Fi/LAN. If
+    # NetBird is down, use the machine's keyboard and screen. Services add
+    # their own per-port rules on wt0 as they arrive (Immich, game servers);
+    # who may reach them is decided by NetBird access policies (TODO 25).
+    services.openssh.openFirewall = false;
+    networking.firewall.interfaces.wt0.allowedTCPPorts = [22];
     # Network: NetworkManager (`network` aspect) for now, on Wi-Fi: no cable
     # where the machine sits yet. Connect once at the console with
     # `sudo nmtui`; the profile is saved on the machine, not in git. Wired
