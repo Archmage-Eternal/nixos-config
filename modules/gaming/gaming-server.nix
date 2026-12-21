@@ -5,5 +5,6 @@
   flake.modules.nixos.gaming-server.imports = with inputs.self.modules.nixos; [
     steamcmd
     palworld
+    valheim
   ];
 }
