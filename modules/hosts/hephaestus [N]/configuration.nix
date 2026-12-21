@@ -16,10 +16,9 @@
         network
         openssh
         netbird
-        # netbird-server: off for the first install; it needs its sops
-        # secrets, which exist only after the host's age key is added
-        # (docs/bootstrap.md). Re-enable in phase 3.
-        # netbird-server
+        # netbird-server: not used. This machine is a client of NetBird's
+        # hosted service; a self-hosted server needs a public IPv4 address
+        # (home is behind CGNAT), e.g. a VPS. See docs/bootstrap.md.
         immich
         gaming-server
         smith
@@ -30,9 +29,6 @@
       ];
 
     networking.hostName = "hephaestus";
-    # TODO: replace with the real public DNS name (docs/bootstrap.md step 3).
-    # netbird-server.domain = "netbird.example.com"; # phase 3, with the import
-    netbird.managementUrl = "https://netbird.example.com"; # same domain
     # TEMPORARY (TODO 25): trusts every NetBird peer, fine for dev-only access.
     # NetBird peers reach every local service (Immich, game servers, ...)
     # without per-port rules; only enrolled NetBird peers can use wt0.

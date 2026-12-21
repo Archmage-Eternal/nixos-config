@@ -38,7 +38,6 @@
       ];
 
     networking.hostName = "daedalus";
-    netbird.managementUrl = "https://netbird.example.com"; # TODO: real domain
     # Display (Hyprland): this laptop's built-in panel (eDP-1, 1920x1080) at
     # scale 1. Host-specific, so it lives here and applies to every
     # home-manager user on this machine; other outputs keep Hyprland's default.

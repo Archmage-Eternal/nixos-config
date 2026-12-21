@@ -35,8 +35,12 @@
     options.netbird = {
       managementUrl = lib.mkOption {
         type = lib.types.str;
+        # NetBird's hosted service (what the client uses when given no URL).
+        # Our own server (aspect `netbird-server`) is for later: home is behind
+        # CGNAT, so it needs a VPS.
+        default = "https://api.netbird.io";
         example = "https://netbird.example.org";
-        description = "Public https URL of the NetBird server.";
+        description = "https URL of the NetBird management server.";
       };
       autoAuth = lib.mkEnableOption ''
         setup-key enrolment from the sops secret `netbird/<hostname>`. Enable
