@@ -13,42 +13,31 @@ Generate `~/.config/sops/age/keys.txt` and create `.sops.yaml` + a new
   authorise your SSH key for `smith`, set its sudo password (`passwd smith`).
 - Per host: add its age public key to `.sops.yaml`, then
   `sops updatekeys secrets/secrets.yaml` (secrets.md, "System secrets").
-## 3. NetBird server (hephaestus)
-Clients must reach the server by a public HTTPS name; Caddy needs it to get a
-certificate. No domain of your own? Use a free dynamic-DNS name.
-1. Check you are not behind CGNAT: the router's WAN IP must equal your public IP
-   (compare with a "what is my IP" site). If not, port forwarding cannot work;
-   host the server on a small VPS instead.
-2. Get a free name, e.g. `<you>.duckdns.org` (DuckDNS). Home IPs change, so
-   something on hephaestus must update the record (not wired in the config,
-   TODO 26).
-3. Router: forward TCP 80 and 443 and UDP 3478 (STUN) to hephaestus. 80 is
-   needed for the certificate challenge. Do NOT forward 22.
-4. Add three secrets (`sops secrets/secrets.yaml`), each `openssl rand -base64 32`:
-   `netbird: { auth-secret: ..., store-key: ..., cookie-key: ... }`.
-   Losing `store-key` makes the server database unreadable: back it up.
-5. Set the name in `netbird-server.domain` and `netbird.managementUrl`
-   (hephaestus) and `netbird.managementUrl` (daedalus). Rebuild hephaestus.
-6. Open `https://<name>/`: the dashboard shows a one-time setup page; create
-   the admin account there. It lives in the server's embedded identity
-   provider, nothing external.
-### Using NetBird
-- Admin is the dashboard in a browser (peers, setup keys, groups, access
-  policies). The server has no CLI.
-- Every machine, phones included, runs the NetBird client pointed at your
-  server (`netbird up --management-url https://<name>`, or the custom server
-  field in the mobile app) and logs in with the browser flow. Peers get a
-  `100.x.x.x` address and a `<peer>.netbird.selfhosted` name (the default
-  domain on a fresh install).
-- After enrolment use those names: `ssh smith@hephaestus.netbird.selfhosted`.
-  Only the first login needs the public name.
+## 3. NetBird (hosted service)
+The machines are clients of NetBird's hosted service (`https://api.netbird.io`,
+the `netbird.managementUrl` default). Home is behind CGNAT (the router's WAN
+IPv4 is private, see the home network notes), so a server at home is reachable
+over IPv6 only and not from IPv4-only networks. Nothing needs forwarding.
+1. Sign up at `https://app.netbird.io` (free tier) and note the admin login.
+2. In the dashboard, create a setup key (one-off, shortest expiry, not
+   ephemeral) per machine, or skip keys and use the browser login in step 4.
 ## 4. Enrol nodes
-Interactive: `sudo netbird up --management-url https://<name>` on the machine.
-Unattended: dashboard -> Setup Keys -> Create: type one-off, shortest expiry,
-not ephemeral. Put it in the secrets file as `netbird: { <hostname>: <key> }`,
-set `netbird.autoAuth = true` in that host, rebuild before it expires. Revoke
-the key after enrolment. Do hephaestus first (it hosts the server), then the
-rest. Rationale: comment in `modules/system/netbird [N]/netbird.nix`.
+On each machine (daedalus, hephaestus):
+```sh
+sudo netbird up                         # prints a login URL, open it in a browser
+# or with a key:  sudo netbird up --setup-key <KEY>
+netbird status
+```
+The login is saved in `/var/lib/netbird`, so it survives reboots. Unattended
+enrolment (`netbird.autoAuth`, key in sops `netbird/<hostname>`) comes with the
+sops secrets. Check access with `ssh smith@<hephaestus NetBird name or IP>`
+from daedalus; the dashboard lists each peer's address.
+### Self-hosting later
+The `netbird-server` aspect (combined server with embedded IdP, behind Caddy)
+is kept but not imported. It needs a public IPv4 address, e.g. a small VPS,
+plus DNS, TCP 80/443 and UDP 3478. To switch: import it on that host, set
+`netbird-server.domain`, add its three sops secrets, and set
+`netbird.managementUrl` on the clients.
 ## 5. Recreate the rest
 Mint new values for anything the old config held and re-add it as a secret next
 to its consumer: git/forge tokens, SSH keys, service logins. Revoke the old
