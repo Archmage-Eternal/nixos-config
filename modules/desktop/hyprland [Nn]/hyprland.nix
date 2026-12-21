@@ -29,6 +29,8 @@
         gaps_out = 4;
         resize_on_border = true;
       };
+      # Hyprland's default too; explicit so it survives default changes.
+      input.touchpad.disable_while_typing = true;
       decoration = {
         rounding = 20;
         rounding_power = 3;
