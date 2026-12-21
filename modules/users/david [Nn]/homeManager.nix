@@ -14,6 +14,7 @@
       nushell
       bash
       eza
+      cli-tools
       git
       ssh
       nvim
