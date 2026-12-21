@@ -204,31 +204,17 @@
     their public host keys), sops-backed passwords (docs/secrets.md "Not done
     yet"). The legacy ssh.nix in dendritic-config can be deleted once nothing
     else is ported from there.
-25. Replace `networking.firewall.trustedInterfaces = ["wt0"]` on hephaestus
-    (temporary, dev access only). Once Immich and game servers run, every
-    NetBird peer would reach everything, including SSH and the photos.
-    Goal: game players reach only the game, never Immich or the dev side.
-    - Per-service firewall rules on wt0 (`networking.firewall.interfaces.wt0.
-      allowedTCPPorts/UDPPorts`) instead of trusting the interface; SSH only
-      for admin peers.
-    - NetBird access control (dashboard, no Nix needed): groups + policies.
-      A fresh account has a default "All to All" policy: delete it, then make
-      policies like admins -> everything, players -> hephaestus game ports only.
-      Players join via a setup key that auto-assigns them to the `players`
-      group (setup keys have `auto_groups`). Check the policy model against
-      the pinned 0.80.0 when doing this.
-    - Alternative for players: no NetBird at all, forward only the game port
-      on the router. Smaller trust surface, but exposes that port publicly.
-    - Firewall is the backstop, policy the control: do both, test from a
-      players-only peer that Immich/SSH ports are unreachable.
-26. Close SSH to the WAN once NetBird works (hephaestus). Today sshd opens
-    port 22 on every interface (`openssh` aspect, module default). It is only
-    reachable from the internet if the router forwards 22: don't forward it.
-    Then: `services.openssh.openFirewall = false` and allow 22 only on
-    `wt0` (`networking.firewall.interfaces.wt0.allowedTCPPorts`),
-    plus the LAN if wanted. Do this together with item 25 (that item removes
-    the blanket trust, this one makes SSH an explicit exception). Keep the
-    console/LAN path available until a NetBird login is confirmed, or you lock
-    yourself out.
-    Also here: a DuckDNS updater for hephaestus (systemd timer + sops token)
-    so the NetBird server name follows the home IP; docs/bootstrap.md step 3.
+25. Access control on hephaestus. DONE: nothing is trusted any more; the only
+    open port is SSH (22), and only on the NetBird interface wt0
+    (`services.openssh.openFirewall = false` + `interfaces.wt0.allowedTCPPorts`).
+    TODO when Immich / game servers run: each service opens its own port on
+    wt0 only, and who may reach it is decided in the NetBird dashboard
+    (hosted service): a fresh account has a default "All to All" policy;
+    delete it, then create groups and policies (admins -> everything, players
+    -> the game ports only). Players join with a setup key that auto-assigns
+    the `players` group. Check the policy model against the NetBird version in
+    use. Test from a players-only peer that SSH/Immich are unreachable.
+26. SSH to the WAN: moot for now. Home is behind CGNAT (no IPv4 inbound) and
+    the GX drops inbound IPv6 by default, and hephaestus no longer opens 22 on
+    Wi-Fi/LAN. Revisit only if a router IPv6 rule or a VPS is added. A DuckDNS
+    updater is no longer needed (hosted NetBird).
