@@ -15,6 +15,7 @@
       bash
       eza
       git
+      ssh
       nvim
       browser
       hyprland
