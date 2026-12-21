@@ -27,5 +27,17 @@
   # (it finds .sops.yaml relative to the file path).
   perSystem = {pkgs, ...}: {
     devshell.packages = [pkgs.sops];
+
+    # Fails `nix flake check` (and so the pre-commit hook) if a file in
+    # secrets/ is not sops-encrypted, e.g. a plaintext key committed by mistake.
+    checks.secrets-encrypted = pkgs.runCommand "secrets-encrypted" {} ''
+      for f in ${inputs.self}/secrets/*.yaml; do
+        if ! grep -q '^sops:' "$f" || ! grep -q 'ENC\[' "$f"; then
+          echo "not sops-encrypted: $f" >&2
+          exit 1
+        fi
+      done
+      touch $out
+    '';
   };
 }
