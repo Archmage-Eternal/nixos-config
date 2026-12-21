@@ -55,23 +55,10 @@
     - Hardware-only checks: Setup Mode bootstrap, sbctl status/verify, quiet
       greeter TTY, passphrase fallback, migration from legacy keys, boot time
       (3 cold boots, systemd-analyze).
-13. Impermanence + sops-nix (only if/when impermanence is adopted). The secrets
-    file is safe (in /nix store); the age key is not: the HM module reads
-    ~/.config/sops/age/keys.txt, which a wiped $HOME loses, so sops-nix.service
-    fails at login and nothing decrypts. Options:
-    - Point sops.age.keyFile at the persisted file directly, e.g.
-      /persist/home/david/.config/sops/age/keys.txt (sops-nix README
-      recommends this). Prefer it over bind-mounting via home.persistence:
-      user-level mounts can race with sops-nix.service at login.
-    - Then the sops CLI no longer finds the key by default. Set
-      SOPS_AGE_KEY_FILE to the same path (home.sessionVariables, and the dev
-      shell), sharing one let-bound path with age.keyFile.
-    - Or use age.sshKeyPaths with a persisted SSH key (host key
-      /etc/ssh/ssh_host_ed25519_key for system secrets, a user key for HM);
-      public half via ssh-to-age in .sops.yaml. Avoids a separate key file;
-      fits system-level secrets (nixos.sops aspect) best.
-    - Back up the key regardless; losing it makes secrets unrecoverable.
-    - Update docs/secrets.md bootstrap step 2 with the persisted location.
+13. Impermanence + sops-nix (only if/when impermanence is adopted). NixOS
+    secrets decrypt with the SSH host key, so persist /etc/ssh/ssh_host_*
+    (and the sops admin key ~/.config/sops/age/keys.txt on the machine you
+    edit from). Back the admin key up offline regardless.
 14. Controller udev rules (hardware.steam-hardware.enable, DualSense/Xbox pad
     permissions) currently only arrive via programs.steam.enable. If a
     gaming-desktop host ever drops Steam, controllers (wine
@@ -212,10 +199,11 @@
     readline apps. It loads and attaches under TERM=linux and xterm-ghostty,
     and starship hooks in through blehook (checked with the generated .bashrc).
     Not tested: the real Linux virtual console.
-24. ssh and git still need porting as their own aspects (legacy put ssh inside
-    the `shell` aspect; it needs the sops secret path). Port after the age key
-    and secrets file exist. The legacy ssh.nix is the last file left in the
-    legacy programs/shell dir.
+24. ssh and git are ported (aspects `ssh`, `git`). Left: git commit signing,
+    a declarative known_hosts for both machines (programs.ssh.knownHosts, needs
+    their public host keys), sops-backed passwords (docs/secrets.md "Not done
+    yet"). The legacy ssh.nix in dendritic-config can be deleted once nothing
+    else is ported from there.
 25. Replace `networking.firewall.trustedInterfaces = ["wt0"]` on hephaestus
     (temporary, dev access only). Once Immich and game servers run, every
     NetBird peer would reach everything, including SSH and the photos.

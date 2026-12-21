@@ -1,103 +1,80 @@
 # Secrets (sops-nix)
 
-Fresh deployment order: `docs/bootstrap.md`.
-Secrets live encrypted in `secrets/secrets.yaml` (committed). sops-nix
-decrypts them at login with your age key into `$XDG_RUNTIME_DIR/secrets.d`
-(RAM, gone on logout). Module: `modules/nix/tools/sops [n]/sops.nix`.
+Secrets live encrypted in `secrets/<name>.yaml` (committed, safe in a public
+repo only as far as the age keys stay private). Who can read what is set in
+`.sops.yaml`. Fresh deployment order: `docs/bootstrap.md`.
 
-## Bootstrap (once per machine / fresh clone)
+| File | Readable by | Holds |
+|---|---|---|
+| `secrets/david.yaml` | admin key + daedalus | `ssh/hephaestus`, `ssh/github` (david's SSH private keys) |
+| `secrets/smith.yaml` | admin key + hephaestus | `ssh/daedalus` (smith's login key for daedalus) |
 
-The age key is NOT in the repo. Lose it and the secrets are unrecoverable, so
-back up `~/.config/sops/age/keys.txt` somewhere safe and offline.
+One file per user or host that needs different readers (sops lists recipients
+per file, not per secret). Add `secrets/<host>.yaml` when a host gets system
+secrets of its own.
 
-1. Enter the dev shell (provides `sops`): `nix develop`
-2. Generate a key. No passphrase: sops-nix user services can't prompt.
+## Keys
+- **Admin key** (`~/.config/sops/age/keys.txt` on daedalus, classic X25519:
+  `age-keygen -pq=false`). Edits every file. Back it up OFFLINE; losing it
+  loses access to every secret. Never commit it, never copy it to servers.
+- **Host keys.** Each machine decrypts its files with its own SSH host key
+  (`/etc/ssh/ssh_host_ed25519_key`, converted by sops-nix). The recipient in
+  `.sops.yaml` is that key's age form: `ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub`.
+  A machine can read only the files it is a recipient of, so a stolen server
+  exposes only its own file. Reinstalling creates a new host key: update
+  `.sops.yaml` and run `sops updatekeys` (or keep the old host key).
+- If a key leaks, rotate the CREDENTIALS too, not just the age key: old
+  ciphertext stays in git history.
 
-   ```sh
-   mkdir -p ~/.config/sops/age
-   nix shell nixpkgs#age -c age-keygen -o ~/.config/sops/age/keys.txt
-   ```
+## Add a machine
+1. Read its key: `ssh <host> cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age`
+   (check the SSH fingerprint against the machine's console first).
+2. Add it under `keys:` in `.sops.yaml` and to the right `creation_rules`.
+3. `sops updatekeys secrets/<file>.yaml` for each file it should read.
 
-3. First time only: create `.sops.yaml` in the repo root with the public key
-   (`age-keygen -y ~/.config/sops/age/keys.txt`):
+## Add or change a secret
+Everything runs in `nix develop` (provides sops, age, ssh-to-age, jq). Values
+are set without an editor, so multi-line keys survive:
 
-   ```yaml
-   keys:
-     - &david age1...
-   creation_rules:
-     - path_regex: secrets/secrets\.yaml$
-       key_groups:
-         - age:
-             - *david
-   ```
+```sh
+# first time, a new empty encrypted file:
+printf 'ssh: {}\n' > /tmp/init.yaml
+sops encrypt --filename-override secrets/<name>.yaml --input-type yaml \
+  --output-type yaml /tmp/init.yaml > secrets/<name>.yaml
+# set / replace one value from a file (JSON-encoded so newlines are kept):
+jq -Rs . < path/to/keyfile > /tmp/v.json
+sops set --value-file secrets/<name>.yaml '["ssh"]["thing"]' /tmp/v.json
+# read it back:
+sops decrypt --extract '["ssh"]["thing"]' secrets/<name>.yaml
+shred -u /tmp/v.json /tmp/init.yaml
+```
+`sops secrets/<name>.yaml` opens the file in `$EDITOR` for small values.
+After editing, check no plaintext slipped in (`grep -c "BEGIN OPENSSH" secrets/*.yaml`
+must print 0), then `git add secrets` (flakes only see tracked files).
 
-4. First time only: `sops secrets/secrets.yaml`, add your first secret, save.
-5. `git add .sops.yaml secrets` (flakes only see tracked files).
-
-On an additional machine, restore the same `keys.txt` (step 2 is replaced by
-copying it). For a new key instead: add its public key to `.sops.yaml`, then
-re-encrypt with `sops updatekeys secrets/secrets.yaml`.
-
-## Add a secret
-
-1. Edit the file from the repo root: `sops secrets/secrets.yaml`. Nesting is
-   allowed: `git: { token: ... }` is addressed as `"git/token"`.
-2. Declare it in the HM module of the feature that uses it, not centrally:
-
-   ```nix
-   flake.modules.homeManager.foo = {config, ...}: {
-     sops.secrets."git/token" = {};
-   };
-   ```
-
-   Options: `mode` (default `0400`), `path` (custom location, `%r` expands to
-   the runtime dir), `sopsFile` (use a different file than the default).
-
-## Use a secret
-
-`config.sops.secrets."git/token".path` is the runtime path of the decrypted
-file (a string). It is only valid at runtime, never read it with Nix
-(`builtins.readFile` would leak it into the store / fail at eval).
+## Declare and use a secret (NixOS side)
+Declare it next to its consumer, naming its file; a machine must never declare
+a file it cannot decrypt:
 
 ```nix
-# a program that takes a file path
-programs.ssh.matchBlocks."github.com".identityFile =
-  config.sops.secrets."git/token".path;
+sops.secrets."ssh/github" = {
+  sopsFile = inputs.self + "/secrets/david.yaml";
+  owner = "david";
+  mode = "0400";
+};
 ```
+It appears at `/run/secrets/ssh/github` (tmpfs, written at boot/activation).
+Point programs at that path; never `builtins.readFile` it (leaks into the
+store). `ls /run/secrets/ssh/` is denied for normal users, but the file itself
+is readable by its owner. To embed a secret in a generated config use
+`sops.templates` and `config.sops.placeholder."a/b"`.
 
-To embed a secret in a generated config, use a template. The placeholder is
-replaced at activation:
-
-```nix
-sops.templates."app.conf".content = ''
-  token = ${config.sops.placeholder."git/token"}
-'';
-# path: config.sops.templates."app.conf".path
-```
-
-A systemd user service that reads a secret must order after the decrypt
-service:
-
-```nix
-systemd.user.services.foo.Unit.After = ["sops-nix.service"];
-```
-
-## Notes
-
-- HM secrets are decrypted at login; NixOS secrets at activation.
-- System secrets use the `nixos.sops` aspect (imported by the feature that
-  needs it, e.g. `netbird`). Decrypted at activation into `/run/secrets`.
-## System secrets (NixOS)
-Each host has its own age key, generated on first activation at
-`/var/lib/sops-nix/key.txt` (root only; back it up or re-encrypt on loss).
-Bootstrap per host:
-1. Activate once (any rebuild with the `sops` aspect), then read the public key:
-   `sudo nix shell nixpkgs#age -c age-keygen -y /var/lib/sops-nix/key.txt`
-   On a host with sshd you can use its host key instead:
-   `ssh-keyscan <host> | nix shell nixpkgs#ssh-to-age -c ssh-to-age`.
-2. Add it to `.sops.yaml` (`&hephaestus age1...`, list it in the key group),
-   then `sops updatekeys secrets/secrets.yaml`.
-3. Declare the secret in the feature (`sops.secrets."a/b" = {};`, optional
-   `owner`/`group`/`mode`) and use `config.sops.secrets."a/b".path`.
-Any recipient decrypts the whole file, so every host can read every secret.
-Split into per-host files (`sopsFile`) if that matters.
+## Not done yet
+- A sops-backed password for david/smith (`hashedPasswordFile` with
+  `neededForUsers`); today the passwords were set with `passwd`.
+- A check that every `secrets/*.yaml` carries `sops:` metadata, so a plaintext
+  file cannot be committed.
+- Pre-seeding a new host's SSH host key at install (nixos-anywhere
+  `--extra-files`), so its secrets work from the first boot.
+- Home-manager sops (`homeManager.sops`, user age key) exists but no secret
+  uses it.
