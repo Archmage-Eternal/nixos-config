@@ -6,5 +6,6 @@
     steamcmd
     palworld
     valheim
+    vrising
   ];
 }
