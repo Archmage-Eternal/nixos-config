@@ -30,7 +30,6 @@
       openssh.authorizedKeys.keys = [
         # hephaestus -> daedalus (smith -> david); private half is in sops.
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAzeYwGyWhNG03653yvH62VGeq0gysOL/WSgB7nd6vsQ hephaestus -> daedalus (smith -> david)"
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBAHvpvz7BIYY2pHtX0wfdqe60Q40QKHel8E+qA8v7RE davidlobo.dev@gmail.com"
       ];
     };
 
