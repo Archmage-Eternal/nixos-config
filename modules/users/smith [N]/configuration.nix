@@ -1,8 +1,25 @@
 # User `smith` (NixOS): the administrator account for headless servers. No
 # home-manager bundle (a lean one is TODO item 4). Login is by SSH key only (see
 # the `openssh` aspect). sudo uses the password set on the machine.
-{
+{inputs, ...}: {
   flake.modules.nixos.smith = {
+    imports = [inputs.self.modules.nixos.sops];
+
+    # hephaestus -> daedalus login key, decrypted at boot with hephaestus'
+    # host key; readable by smith only.
+    sops.secrets."ssh/daedalus" = {
+      sopsFile = inputs.self + "/secrets/smith.yaml";
+      owner = "smith";
+      mode = "0400";
+    };
+    programs.ssh.extraConfig = ''
+      Host daedalus
+        Hostname daedalus.netbird.cloud
+        User david
+        IdentityFile /run/secrets/ssh/daedalus
+        IdentitiesOnly yes
+    '';
+
     users.users.smith = {
       isNormalUser = true;
       description = "smith";
