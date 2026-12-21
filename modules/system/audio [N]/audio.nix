@@ -1,5 +1,5 @@
 # Audio (NixOS): PipeWire as the single audio server, with ALSA (incl. 32-bit
-# for Steam/Wine), PulseAudio and JACK compatibility, and a fixed low-latency
+# for Steam/Wine) and PulseAudio compatibility, and a fixed low-latency
 # quantum (256 samples @ 48 kHz, about 5.3 ms).
 {
   flake.modules.nixos.audio = {
@@ -11,7 +11,6 @@
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-        jack.enable = true;
         wireplumber.enable = true;
         extraConfig.pipewire."92-low-latency"."context.properties" = {
           "default.clock.rate" = 48000;
