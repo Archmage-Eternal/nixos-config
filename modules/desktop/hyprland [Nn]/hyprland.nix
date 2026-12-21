@@ -28,6 +28,8 @@
         gaps_in = 2;
         gaps_out = 4;
         resize_on_border = true;
+        # Int 0-4 (1 = top-left, clockwise); Lua also accepts true (= 1).
+        resize_corner = 1;
       };
       # Hyprland's default too; explicit so it survives default changes.
       input.touchpad.disable_while_typing = true;
