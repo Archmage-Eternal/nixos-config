@@ -17,6 +17,7 @@
         firmware
         network
         openssh
+        known-hosts
         netbird
         bluetooth
         audio

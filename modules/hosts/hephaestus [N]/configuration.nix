@@ -15,6 +15,7 @@
         firmware
         network
         openssh
+        known-hosts
         netbird
         # netbird-server: not used. This machine is a client of NetBird's
         # hosted service; a self-hosted server needs a public IPv4 address
