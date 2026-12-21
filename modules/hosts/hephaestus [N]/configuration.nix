@@ -30,6 +30,8 @@
       ];
 
     networking.hostName = "hephaestus";
+    # Needed to pull and work on this flake on the machine itself.
+    programs.git.enable = true;
     # Firewall: SSH only over NetBird (wt0), nothing open on Wi-Fi/LAN. If
     # NetBird is down, use the machine's keyboard and screen. Services add
     # their own per-port rules on wt0 as they arrive (Immich, game servers);
