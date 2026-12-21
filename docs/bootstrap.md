@@ -9,10 +9,32 @@ Generate `~/.config/sops/age/keys.txt` and create `.sops.yaml` + a new
 `secrets/secrets.yaml` (secrets.md, "Bootstrap"). Back the key up offline.
 ## 2. Install hosts
 - daedalus: install, activate once so `/var/lib/sops-nix/key.txt` exists.
-- hephaestus: replace the placeholder disk in `_disk-config.nix`, install,
-  authorise your SSH key for `smith`, set its sudo password (`passwd smith`).
+- hephaestus: install with nixos-anywhere (see "Pre-seed the host key" below).
+  Its key and `smith`'s password hash come from sops, so nothing is set by hand.
 - Per host: add its age public key to `.sops.yaml`, then
   `sops updatekeys secrets/secrets.yaml` (secrets.md, "System secrets").
+### Pre-seed the host key
+sops decrypts with the host's SSH key, so a fresh install can read its secrets
+(password included) on first boot only if that key exists before it. Make the
+key on the laptop and ship it with the install via `--extra-files`:
+```sh
+d=$(mktemp -d); install -d -m 755 $d/etc/ssh
+ssh-keygen -t ed25519 -N '' -C '' -f $d/etc/ssh/ssh_host_ed25519_key
+ssh-to-age < $d/etc/ssh/ssh_host_ed25519_key.pub      # age recipient
+ssh-keygen -lf $d/etc/ssh/ssh_host_ed25519_key.pub    # for known-hosts
+```
+Put the age key in `.sops.yaml`, run `sops updatekeys secrets/<host>.yaml`, put
+the public key in the `known-hosts` aspect, commit and push, then:
+```sh
+nixos-anywhere --extra-files $d --flake .#<host> root@<ip>
+shred -u $d/etc/ssh/ssh_host_ed25519_key; rm -r $d
+```
+To keep an existing host's identity across a reinstall, copy its current key
+instead of generating one: `ssh <host> sudo cat /etc/ssh/ssh_host_ed25519_key
+> $d/etc/ssh/ssh_host_ed25519_key; chmod 600 $d/etc/ssh/ssh_host_ed25519_key`
+(and fetch the `.pub` the same way). Then `.sops.yaml` and clients' known
+hosts need no change. The private key never enters git; if it is lost, the
+host just gets a new key and `updatekeys`.
 ## 3. NetBird (hosted service)
 The machines are clients of NetBird's hosted service (`https://api.netbird.io`,
 the `netbird.managementUrl` default). Home is behind CGNAT (the router's WAN
